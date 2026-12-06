@@ -60,14 +60,10 @@ public class RecordCtl {
       
       StreamingResponseBody stream = outputStream -> {
          
-         try (InputStream in = Files.newInputStream(cmdiPath)) {
+         try (InputStream inputStream = Files.newInputStream(cmdiPath)) {
 
-            int b = -1;
-
-            while ((b = in.read()) != -1) {
-               
-               outputStream.write(b);
-            }
+            inputStream.transferTo(outputStream);
+            outputStream.flush();
          }
          catch (IOException e) {
             
