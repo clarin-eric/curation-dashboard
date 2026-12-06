@@ -8,7 +8,6 @@ import eu.clarin.cmdi.curation.api.report.instance.CMDInstanceReport;
 import eu.clarin.cmdi.curation.api.report.instance.sec.InstanceHeaderReport;
 import eu.clarin.cmdi.curation.api.report.profile.CMDProfileReport;
 import eu.clarin.cmdi.curation.api.subprocessor.AbstractSubprocessor;
-import eu.clarin.cmdi.curation.cr.CRServiceImpl;
 import eu.clarin.cmdi.curation.cr.conf.CRConfig;
 import eu.clarin.cmdi.vlo.importer.processor.ValueSet;
 import lombok.extern.slf4j.Slf4j;
@@ -78,6 +77,8 @@ public class InstanceHeaderProcessor extends AbstractSubprocessor<CMDInstance, C
             }
             else {
 
+                instanceReport.details.add(new Detail(Severity.ERROR, "header", "The value if element CMD/Header/MdProfile: " + instanceReport.instanceHeaderReport.mdProfile
+                        + " is NOT a valid profile ID"));
             }
         }
 
@@ -125,9 +126,8 @@ public class InstanceHeaderProcessor extends AbstractSubprocessor<CMDInstance, C
 
             return;
         }
-
+        // setting the schema location
         instanceReport.instanceHeaderReport.schemaLocation = crConfig.getRestApi() + "/" + profileId + "/xsd";
-
 
         if (facetValuesMap.containsKey("collection") && !facetValuesMap.get("collection").isEmpty()) {
 
@@ -147,23 +147,15 @@ public class InstanceHeaderProcessor extends AbstractSubprocessor<CMDInstance, C
             instanceReport.details.add(new Detail(Severity.WARNING, "header", "Value for CMD/Header/MdSelfLink is missing"));
         }
 
-        /*
-         * else if ("collection".equalsIgnoreCase(conf.getMode()) ||
-         * "all".equalsIgnoreCase(conf.getMode())) {// collect mdSelfLinks when
-         * assessing collection if (!CMDInstance.mdSelfLinks.add(mdSelfLink))
-         * CMDInstance.duplicateMDSelfLink.add(mdSelfLink); }
-         */
-
-        // at this point profile will be processed and cached
-
-
+        // getting the profile report
         CMDProfileReport profileReport = curationModule.processCMDProfile(instanceReport.instanceHeaderReport.schemaLocation);
 
         instanceReport.profileHeaderReport = profileReport.headerReport;
-
+        // adding profile score from profile to profile score in instance
         instanceReport.profileScore = profileReport.score;
+        // adding profile score from profile to instance score
         instanceReport.instanceScore += profileReport.score;
-
+        // adding score of instance header report to instance score
         instanceReport.instanceScore += instanceReport.instanceHeaderReport.score;
     }
 }
