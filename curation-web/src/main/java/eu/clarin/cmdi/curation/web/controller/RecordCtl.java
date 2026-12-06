@@ -57,6 +57,17 @@ public class RecordCtl {
          
          return ResponseEntity.notFound().build();
       }
+
+      long fileSize;
+
+      try {
+
+         fileSize = Files.size(cmdiPath);
+      }
+      catch (IOException e) {
+
+         return ResponseEntity.internalServerError().build();
+      }
       
       StreamingResponseBody stream = outputStream -> {
          
@@ -68,12 +79,13 @@ public class RecordCtl {
          catch (IOException e) {
             
             log.error("can't read CMD instance '{}'", cmdiPath);
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR);         
+            ResponseEntity.internalServerError().build();
          }      
       };
       
       return ResponseEntity
                .ok()
+              .contentLength(fileSize)
                .contentType(MediaType.TEXT_XML)
                .body(stream);
    }
