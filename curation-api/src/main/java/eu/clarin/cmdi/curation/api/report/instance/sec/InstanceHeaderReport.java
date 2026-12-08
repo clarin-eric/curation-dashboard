@@ -21,9 +21,9 @@ public class InstanceHeaderReport {
    @XmlElement
    public String schemaLocation;
    @XmlElement
-   public boolean isCrResident;
+   public String profileIDschemaLocation;
    @XmlElement   
-   public String mdProfile;
+   public String profileIDmdProfile;
    @XmlElement   
    public String mdCollectionDisplayName;
    @XmlElement   

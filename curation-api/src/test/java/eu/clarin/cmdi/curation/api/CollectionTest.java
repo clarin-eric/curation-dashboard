@@ -164,11 +164,9 @@ public class CollectionTest extends BaseTest {
     @Test
     void header() {
 
-        assertEquals((instanceReport.instanceHeaderReport.schemaLocation != null ? 1 : 0) * 100, collectionReport.headerReport.numWithSchemaLocation);
+        assertEquals((instanceReport.instanceHeaderReport.profileIDschemaLocation != null ? 1 : 0) * 100, collectionReport.headerReport.numWithSchemaLocation);
 
-        assertEquals((instanceReport.instanceHeaderReport.isCrResident ? 1 : 0) * 100, collectionReport.headerReport.numSchemaCrResident);
-
-        assertEquals((instanceReport.instanceHeaderReport.mdProfile != null ? 1 : 0) * 100, collectionReport.headerReport.numWithMdProfile);
+        assertEquals((instanceReport.instanceHeaderReport.profileIDmdProfile != null ? 1 : 0) * 100, collectionReport.headerReport.numWithMdProfile);
 
         assertEquals((instanceReport.instanceHeaderReport.mdSelfLink != null ? 1 : 0) * 100, collectionReport.headerReport.numWithMdSelflink);
 

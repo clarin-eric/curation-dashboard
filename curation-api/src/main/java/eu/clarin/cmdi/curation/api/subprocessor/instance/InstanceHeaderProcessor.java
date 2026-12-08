@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.IntStream;
 
 /**
  * The type Instance header processor.
@@ -64,70 +65,53 @@ public class InstanceHeaderProcessor extends AbstractSubprocessor<CMDInstance, C
 
         Map<String, List<ValueSet>> facetValuesMap = instance.getCmdiData().get().getDocument();
 
-        String profileId = null;
         Matcher matcher;
 
-        if (facetValuesMap.containsKey("curation_mdProfile") && !facetValuesMap.get("curation_mdProfile").isEmpty()) {
-            instanceReport.instanceHeaderReport.mdProfile = facetValuesMap.get("curation_mdProfile").getFirst().getValue();
+        if (facetValuesMap.containsKey("curation_mdProfile") && !facetValuesMap.get("curation_mdProfile").isEmpty()
+                        && (matcher = profileIdPattern.matcher(facetValuesMap.get("curation_mdProfile").getFirst().getValue())).matches())
+        {
+            instanceReport.instanceHeaderReport.profileIDmdProfile = matcher.group(1);
+        }
 
-            if ((matcher = profileIdPattern.matcher(instanceReport.instanceHeaderReport.mdProfile)).matches()) {
-                profileId = matcher.group(1);
+        instanceReport.instanceHeaderReport.profileIDschemaLocation = extractProfileId(facetValuesMap, "curation_schemaLocation");
 
-                instanceReport.instanceHeaderReport.score++; // valid profileId in element mdProfile
+        if (instanceReport.instanceHeaderReport.profileIDschemaLocation == null) {
+
+            instanceReport.instanceHeaderReport.profileIDschemaLocation = extractProfileId(facetValuesMap, "curation_noNamespaceSchemaLocation");
+        }
+
+        if(instanceReport.instanceHeaderReport.profileIDmdProfile == null) {
+            if(instanceReport.instanceHeaderReport.profileIDschemaLocation == null) {
+                log.debug("Unable to process file '" + instance.getPath() + "', since no profileId available");
+                instanceReport.details.add(new Detail(Severity.FATAL, "header", "Unable to process file '" + instance.getPath().getFileName() + "', since profile ID neither in element mdProfile nor last token of attribute schemaLocation/noNamespaceSchemaLocation"));
+                instanceReport.isProcessable = false;
+
+                return;
             }
             else {
-
-                instanceReport.details.add(new Detail(Severity.ERROR, "header", "The value if element CMD/Header/MdProfile: " + instanceReport.instanceHeaderReport.mdProfile
-                        + " is NOT a valid profile ID"));
+                instanceReport.details.add(new Detail(Severity.ERROR, "header", "The element CMD/Header/MdProfile doesn't provide a valid profile ID"));
+                instanceReport.instanceHeaderReport.schemaLocation = crConfig.getRestApi() + "/" + instanceReport.instanceHeaderReport.profileIDschemaLocation + "/xsd";
+                instanceReport.instanceHeaderReport.score++; //for valid profile ID from attribute schemaLocation/noNamespaceSchemaLocation
             }
         }
+        else {
+            instanceReport.instanceHeaderReport.schemaLocation = crConfig.getRestApi() + "/" + instanceReport.instanceHeaderReport.profileIDmdProfile + "/xsd";
+            instanceReport.instanceHeaderReport.score++; //for valid profile ID from element CMD/Header/MdProfile
 
-
-        if (facetValuesMap.containsKey("curation_schemaLocation") && !facetValuesMap.get("curation_schemaLocation").isEmpty()) {
-
-            String[] schemaLocationArray = facetValuesMap.get("curation_schemaLocation").getFirst().getValue().split(" ");
-
-            if ((matcher = profileIdPattern.matcher(schemaLocationArray[schemaLocationArray.length - 1])).matches()) {
-
-                instanceReport.instanceHeaderReport.score++;
-                if (profileId == null) {
-                    profileId = matcher.group(1);
-                }
-                else if (!profileId.equals(matcher.group(1))) {
-
-                    instanceReport.details.add(new Detail(Severity.ERROR, "header", "ProfileId from CMD/Header/MdProfile: " + profileId
-                            + " and from schemaLocation: " + matcher.group(1) + " must match!"));
-                }
+            if(instanceReport.instanceHeaderReport.profileIDschemaLocation == null) {
+                instanceReport.details.add(new Detail(Severity.ERROR, "header", "Neither the attribute schemaLocation nor noNamespaceSchemaLocation provide a valid profile ID"));
             }
-            else if (facetValuesMap.containsKey("curation_noNamespaceSchemaLocation") && !facetValuesMap.get("curation_noNamespaceSchemaLocation").isEmpty()) {
+            else {
+                instanceReport.instanceHeaderReport.schemaLocation = crConfig.getRestApi() + "/" + instanceReport.instanceHeaderReport.profileIDschemaLocation + "/xsd";
+                instanceReport.instanceHeaderReport.score++; //for valid profile ID from attribute schemaLocation/noNamespaceSchemaLocation
 
-                schemaLocationArray = facetValuesMap.get("curation_noNamespaceSchemaLocation").getFirst().getValue().split(" ");
-
-                if ((matcher = profileIdPattern.matcher(schemaLocationArray[schemaLocationArray.length - 1])).matches()) {
-
-                    instanceReport.instanceHeaderReport.score++;
-                    if (profileId == null) {
-                        profileId = matcher.group(1);
-                    }
-                    else if (!profileId.equals(matcher.group(1))) {
-
-                        instanceReport.details.add(new Detail(Severity.ERROR, "header", "ProfileId from CMD/Header/MdProfile: " + profileId
-                                + " and from noNamespaceCchemaLocation: " + matcher.group(1) + " must match!"));
-                    }
+                if(!instanceReport.instanceHeaderReport.profileIDmdProfile.equals(instanceReport.instanceHeaderReport.profileIDschemaLocation)) {
+                    instanceReport.details.add(new Detail(Severity.ERROR, "header", "The profile ID from CMD/Header/MdProfile: " + instanceReport.instanceHeaderReport.profileIDmdProfile
+                            + " and from schemaLocation/noNamespaceSchemaLocation: " + instanceReport.instanceHeaderReport.profileIDschemaLocation + " must match!"));
                 }
             }
         }
 
-        if (profileId == null) { //we can't process the file without a valid profile ID
-
-            log.debug("Unable to process file '" + instance.getPath() + "', since no profileId available");
-            instanceReport.details.add(new Detail(Severity.FATAL, "header", "Unable to process file '" + instance.getPath().getFileName() + "', since profile ID neither in element mdProfile nor last token of attribute schemaLocation/noNamespaceSchemaLocation"));
-            instanceReport.isProcessable = false;
-
-            return;
-        }
-        // setting the schema location
-        instanceReport.instanceHeaderReport.schemaLocation = crConfig.getRestApi() + "/" + profileId + "/xsd";
 
         if (facetValuesMap.containsKey("collection") && !facetValuesMap.get("collection").isEmpty()) {
 
@@ -157,5 +141,22 @@ public class InstanceHeaderProcessor extends AbstractSubprocessor<CMDInstance, C
         instanceReport.instanceScore += profileReport.score;
         // adding score of instance header report to instance score
         instanceReport.instanceScore += instanceReport.instanceHeaderReport.score;
+    }
+
+    private String extractProfileId(Map<String, List<ValueSet>> facetValuesMap, String attributeName){
+
+        if (facetValuesMap.containsKey(attributeName) && !facetValuesMap.get(attributeName).isEmpty()) {
+
+            String[] schemaLocationArray = facetValuesMap.get(attributeName).getFirst().getValue().split(" ");
+
+            return IntStream.rangeClosed(1, schemaLocationArray.length)
+                    .mapToObj(i -> profileIdPattern.matcher(schemaLocationArray[schemaLocationArray.length - i]))
+                    .filter(Matcher::matches)
+                    .map(matcher -> matcher.group(1))
+                    .findFirst()
+                    .orElse(null);
+        }
+
+        return null;
     }
 }
