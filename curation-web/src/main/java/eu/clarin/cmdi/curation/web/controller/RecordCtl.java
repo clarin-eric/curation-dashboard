@@ -57,27 +57,35 @@ public class RecordCtl {
          
          return ResponseEntity.notFound().build();
       }
+
+      long fileSize;
+
+      try {
+
+         fileSize = Files.size(cmdiPath);
+      }
+      catch (IOException e) {
+
+         return ResponseEntity.internalServerError().build();
+      }
       
       StreamingResponseBody stream = outputStream -> {
          
-         try (InputStream in = Files.newInputStream(cmdiPath)) {
+         try (InputStream inputStream = Files.newInputStream(cmdiPath)) {
 
-            int b = -1;
-
-            while ((b = in.read()) != -1) {
-               
-               outputStream.write(b);
-            }
+            inputStream.transferTo(outputStream);
+            outputStream.flush();
          }
          catch (IOException e) {
             
             log.error("can't read CMD instance '{}'", cmdiPath);
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR);         
+            ResponseEntity.internalServerError().build();
          }      
       };
       
       return ResponseEntity
                .ok()
+              .contentLength(fileSize)
                .contentType(MediaType.TEXT_XML)
                .body(stream);
    }
