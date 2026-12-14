@@ -301,15 +301,11 @@
             </p>
         </details>
         <p>
-            Number of metadata records with schemaLocation:
+            Number of metadata records with valid profile ID in attribute schemaLocation/noNamespaceSchemaLocation:
             <xsl:value-of select="format-number(numWithSchemaLocation, '###,##0')"/>
         </p>
         <p>
-            Number of metadata records where schemaLocation is CR resident:
-            <xsl:value-of select="format-number(numSchemaCrResident, '###,##0')"/>
-        </p>
-        <p>
-            Number of metadata records with MdProfile:
+            Number of metadata records with valid profile ID in element MdProfile:
             <xsl:value-of select="format-number(numWithMdProfile, '###,##0')"/>
         </p>
         <p>
