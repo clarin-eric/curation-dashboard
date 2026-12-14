@@ -132,6 +132,8 @@ public class Download {
             try {
                Transformer transformer = factory.newTransformer(xslt);
                transformer.transform(new StreamSource(xmlPath.toFile()), new StreamResult(outputStream));
+
+               outputStream.flush();
             }
             catch (TransformerException e) {
 
@@ -142,14 +144,11 @@ public class Download {
          }
          else {
 
-            try (InputStream in = Files.newInputStream(xmlPath)) {
+            try (InputStream inputStream = Files.newInputStream(xmlPath)) {
 
-               int b = -1;
+               inputStream.transferTo(outputStream);
 
-               while ((b = in.read()) != -1) {
-                  outputStream.write(b);
-               }
-
+               outputStream.flush();
             }
             catch (IOException e) {
 
