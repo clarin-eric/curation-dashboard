@@ -31,6 +31,8 @@ public class HeaderReport implements Serializable {
    @XmlElement
    public long numWithSchemaLocation;
    @XmlElement
+   public long numWithNamespace;
+   @XmlElement
    public long numWithMdProfile;
    @XmlElement
    public long numWithMdSelflink;

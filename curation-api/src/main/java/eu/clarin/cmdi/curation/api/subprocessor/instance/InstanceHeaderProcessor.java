@@ -13,8 +13,10 @@ import eu.clarin.cmdi.vlo.importer.processor.ValueSet;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.IntStream;
@@ -29,7 +31,9 @@ public class InstanceHeaderProcessor extends AbstractSubprocessor<CMDInstance, C
      * The Conf.
      */
 
-    private static final Pattern profileIdPattern = Pattern.compile(".*(clarin.eu:cr1:p_[0-9]+).*");
+    private static final Pattern schemaLocationPattern = Pattern.compile("http(s)?://catalog.clarin.eu/ds/ComponentRegistry/rest/registry/1.x/profiles/clarin\\.eu:cr1:p_[0-9]+/xsd");
+    private static final Pattern namespacePattern = Pattern.compile("http(s)?://www.clarin.eu/cmd/1/profiles/clarin\\.eu:cr1:p_[0-9]+");
+    private static final Pattern profileIdPattern = Pattern.compile("clarin\\.eu:cr1:p_[0-9]+");
 
     private final CRConfig crConfig;
 
@@ -67,51 +71,64 @@ public class InstanceHeaderProcessor extends AbstractSubprocessor<CMDInstance, C
 
         Matcher matcher;
 
+        Set<String> foundProfileIds = new HashSet<>();
+
+        // we extract schemaLocation and namespace from curation_schemaLocation facet
+        if (facetValuesMap.containsKey("curation_schemaLocation") && !facetValuesMap.get("curation_schemaLocation").isEmpty()) {
+            if ((matcher = schemaLocationPattern.matcher(facetValuesMap.get("curation_schemaLocation").getFirst().getValue())).find()) {
+
+                instanceReport.instanceHeaderReport.schemaLocation = matcher.group();
+                instanceReport.instanceHeaderReport.score++;
+            }
+            else{
+                instanceReport.details.add(new Detail(Severity.WARNING, "header", "no valid schemaLocation from component registry set"));
+            }
+
+            if ((matcher = namespacePattern.matcher(facetValuesMap.get("curation_schemaLocation").getFirst().getValue())).find()) {
+
+                instanceReport.instanceHeaderReport.namespace = matcher.group();
+                instanceReport.instanceHeaderReport.score++;
+            }
+            else{
+
+                instanceReport.details.add(new Detail(Severity.WARNING, "header", "no valid namespace set"));
+            }
+            // saving all profile ids to identify uniqueness
+            while((matcher = profileIdPattern.matcher(facetValuesMap.get("curation_schemaLocation").getFirst().getValue())).find()){
+
+                foundProfileIds.add(matcher.group());
+            }
+        }
+
         if (facetValuesMap.containsKey("curation_mdProfile") && !facetValuesMap.get("curation_mdProfile").isEmpty()
-                        && (matcher = profileIdPattern.matcher(facetValuesMap.get("curation_mdProfile").getFirst().getValue())).matches())
-        {
-            instanceReport.instanceHeaderReport.profileIDmdProfile = matcher.group(1);
+                        && (matcher = profileIdPattern.matcher(facetValuesMap.get("curation_mdProfile").getFirst().getValue())).find()) {
+
+            instanceReport.instanceHeaderReport.mdProfileId = matcher.group();
+            instanceReport.instanceHeaderReport.score++;
+
+            foundProfileIds.add(instanceReport.instanceHeaderReport.mdProfileId);
+        }
+        else {
+
+            instanceReport.details.add(new Detail(Severity.WARNING, "header", "no valid MDProfile set"));
         }
 
-        instanceReport.instanceHeaderReport.profileIDschemaLocation = extractProfileId(facetValuesMap, "curation_schemaLocation");
-
-        if (instanceReport.instanceHeaderReport.profileIDschemaLocation == null) {
-
-            instanceReport.instanceHeaderReport.profileIDschemaLocation = extractProfileId(facetValuesMap, "curation_noNamespaceSchemaLocation");
-        }
-
-        if(instanceReport.instanceHeaderReport.profileIDmdProfile == null) {
-            if(instanceReport.instanceHeaderReport.profileIDschemaLocation == null) {
+        switch (foundProfileIds.size()){
+            case 0:
                 log.debug("Unable to process file '" + instance.getPath() + "', since no profileId available");
                 instanceReport.details.add(new Detail(Severity.FATAL, "header", "Unable to process file '" + instance.getPath().getFileName() + "', since profile ID neither in element mdProfile nor last token of attribute schemaLocation/noNamespaceSchemaLocation"));
                 instanceReport.isProcessable = false;
 
                 return;
-            }
-            else {
-                instanceReport.details.add(new Detail(Severity.ERROR, "header", "The element CMD/Header/MdProfile doesn't provide a valid profile ID"));
-                instanceReport.instanceHeaderReport.schemaLocation = crConfig.getRestApi() + "/" + instanceReport.instanceHeaderReport.profileIDschemaLocation + "/xsd";
-                instanceReport.instanceHeaderReport.score++; //for valid profile ID from attribute schemaLocation/noNamespaceSchemaLocation
-            }
+            case 1:
+                break;
+            // penalty if more than one distinct profile ID
+            default:
+                instanceReport.instanceHeaderReport.score-=2;
+                instanceReport.details.add(new Detail(Severity.ERROR, "header", "more than one distinct profile ID in header"));
+                break;
+
         }
-        else {
-            instanceReport.instanceHeaderReport.schemaLocation = crConfig.getRestApi() + "/" + instanceReport.instanceHeaderReport.profileIDmdProfile + "/xsd";
-            instanceReport.instanceHeaderReport.score++; //for valid profile ID from element CMD/Header/MdProfile
-
-            if(instanceReport.instanceHeaderReport.profileIDschemaLocation == null) {
-                instanceReport.details.add(new Detail(Severity.ERROR, "header", "Neither the attribute schemaLocation nor noNamespaceSchemaLocation provide a valid profile ID"));
-            }
-            else {
-                instanceReport.instanceHeaderReport.schemaLocation = crConfig.getRestApi() + "/" + instanceReport.instanceHeaderReport.profileIDschemaLocation + "/xsd";
-                instanceReport.instanceHeaderReport.score++; //for valid profile ID from attribute schemaLocation/noNamespaceSchemaLocation
-
-                if(!instanceReport.instanceHeaderReport.profileIDmdProfile.equals(instanceReport.instanceHeaderReport.profileIDschemaLocation)) {
-                    instanceReport.details.add(new Detail(Severity.ERROR, "header", "The profile ID from CMD/Header/MdProfile: " + instanceReport.instanceHeaderReport.profileIDmdProfile
-                            + " and from schemaLocation/noNamespaceSchemaLocation: " + instanceReport.instanceHeaderReport.profileIDschemaLocation + " must match!"));
-                }
-            }
-        }
-
 
         if (facetValuesMap.containsKey("collection") && !facetValuesMap.get("collection").isEmpty()) {
 
@@ -131,8 +148,15 @@ public class InstanceHeaderProcessor extends AbstractSubprocessor<CMDInstance, C
             instanceReport.details.add(new Detail(Severity.WARNING, "header", "Value for CMD/Header/MdSelfLink is missing"));
         }
 
+        // if the VLO could NOT extract a profile ID, we can't process the instance
+        if(instance.getCmdiData().get().getProfileId() == null){
+            log.debug("Unable to process " + instance.getPath() + ", both schema and profile are not specified or invalid");
+            instanceReport.details.add(new Detail(Severity.FATAL, "header", "Unable to process " + instance.getPath().getFileName() + ", both schema and profile are not specified"));
+            instanceReport.isProcessable = false;
+        }
+
         // getting the profile report
-        CMDProfileReport profileReport = curationModule.processCMDProfile(instanceReport.instanceHeaderReport.schemaLocation);
+        CMDProfileReport profileReport = curationModule.processCMDProfile(crConfig.getRestApi() + "/" + instance.getCmdiData().get().getProfileId() + "/xsd");
 
         instanceReport.profileHeaderReport = profileReport.headerReport;
         // adding profile score from profile to profile score in instance
@@ -141,22 +165,5 @@ public class InstanceHeaderProcessor extends AbstractSubprocessor<CMDInstance, C
         instanceReport.instanceScore += profileReport.score;
         // adding score of instance header report to instance score
         instanceReport.instanceScore += instanceReport.instanceHeaderReport.score;
-    }
-
-    private String extractProfileId(Map<String, List<ValueSet>> facetValuesMap, String attributeName){
-
-        if (facetValuesMap.containsKey(attributeName) && !facetValuesMap.get(attributeName).isEmpty()) {
-
-            String[] schemaLocationArray = facetValuesMap.get(attributeName).getFirst().getValue().split(" ");
-
-            return IntStream.rangeClosed(1, schemaLocationArray.length)
-                    .mapToObj(i -> profileIdPattern.matcher(schemaLocationArray[schemaLocationArray.length - i]))
-                    .filter(Matcher::matches)
-                    .map(matcher -> matcher.group(1))
-                    .findFirst()
-                    .orElse(null);
-        }
-
-        return null;
     }
 }

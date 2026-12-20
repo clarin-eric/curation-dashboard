@@ -21,9 +21,9 @@ public class InstanceHeaderReport {
    @XmlElement
    public String schemaLocation;
    @XmlElement
-   public String profileIDschemaLocation;
+   public String namespace;
    @XmlElement   
-   public String profileIDmdProfile;
+   public String mdProfileId;
    @XmlElement   
    public String mdCollectionDisplayName;
    @XmlElement   

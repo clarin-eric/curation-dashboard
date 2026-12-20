@@ -313,8 +313,12 @@
             </p>
         </details>
         <p>
-            Number of metadata records with valid profile ID in attribute schemaLocation/noNamespaceSchemaLocation:
+            Number of metadata records with valid schema location:
             <xsl:value-of select="format-number(numWithSchemaLocation, '###,##0')"/>
+        </p>
+        <p>
+            Number of metadata records with valid namespace:
+            <xsl:value-of select="format-number(numWithNamespace, '###,##0')"/>
         </p>
         <p>
             Number of metadata records with valid profile ID in element MdProfile:

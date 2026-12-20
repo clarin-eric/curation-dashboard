@@ -210,10 +210,13 @@ public class CollectionAggregator {
                 collectionReport.profileReport.aggregatedScore += instanceReport.profileScore;
 
                 // header
-                if (instanceReport.instanceHeaderReport.profileIDschemaLocation != null) {
+                if (instanceReport.instanceHeaderReport.schemaLocation != null) {
                     collectionReport.headerReport.numWithSchemaLocation++;
                 }
-                if (instanceReport.instanceHeaderReport.profileIDmdProfile != null) {
+                if (instanceReport.instanceHeaderReport.namespace != null) {
+                    collectionReport.headerReport.numWithNamespace++;
+                }
+                if (instanceReport.instanceHeaderReport.mdProfileId != null) {
                     collectionReport.headerReport.numWithMdProfile++;
                 }
                 if (instanceReport.instanceHeaderReport.mdCollectionDisplayName != null) {

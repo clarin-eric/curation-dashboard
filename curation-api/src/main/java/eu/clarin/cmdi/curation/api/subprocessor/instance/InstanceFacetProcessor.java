@@ -148,7 +148,7 @@ public class InstanceFacetProcessor extends AbstractSubprocessor<CMDInstance, CM
          }
          catch (NoCRCacheEntryException e1) {
             
-            log.error("no parsable profile '{}'", instanceReport.instanceHeaderReport.schemaLocation);
+            log.error("no parsable profile '{}'", instanceReport.profileHeaderReport.getSchemaLocation());
             instanceReport.details.add(new Detail(Severity.FATAL, "facets", "can't parse profile '" + instanceReport.instanceHeaderReport.schemaLocation + "'"));
             instanceReport.isProcessable = false;
 
