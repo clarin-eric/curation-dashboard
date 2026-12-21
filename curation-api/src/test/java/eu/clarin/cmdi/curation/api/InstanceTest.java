@@ -118,19 +118,19 @@ public class InstanceTest extends BaseTest {
 
         try {
 
-            assertEquals(4.0, referenceReport.instanceHeaderReport.score);
+            assertEquals(5, referenceReport.instanceHeaderReport.score);
 
             CMDInstanceReport report = curation.processCMDInstance(getTmpFile("clarin.eu:cr1:p_1380106710826", "clarin.eu:cr1:p1380106710826", false));
             assertFalse(report.isProcessable);
 
             report = curation.processCMDInstance(getTmpFile("<cmd:MdProfile>clarin.eu:cr1:p_1380106710826</cmd:MdProfile>", "<cmd:MdProfile>eu:cr1:p_1380106710826</cmd:MdProfile>", false));
-            assertEquals(3.0, report.instanceHeaderReport.score);
+            assertEquals(4.0, report.instanceHeaderReport.score);
 
             report = curation.processCMDInstance(getTmpFile("<cmd:MdCollectionDisplayName>WorldViews</cmd:MdCollectionDisplayName>", "", false));
-            assertEquals(3.0, report.instanceHeaderReport.score);
+            assertEquals(4.0, report.instanceHeaderReport.score);
 
             report = curation.processCMDInstance(getTmpFile("<cmd:MdSelfLink>http://worldviews.gei.de/rest/content/cmdi/DE_2009_BergerEtAl_PolitikEntdecken_31/eng/</cmd:MdSelfLink>", "", false));
-            assertEquals(3.0, report.instanceHeaderReport.score);
+            assertEquals(4.0, report.instanceHeaderReport.score);
 
         }
         catch (IOException e) {

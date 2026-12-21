@@ -94,7 +94,8 @@ public class InstanceHeaderProcessor extends AbstractSubprocessor<CMDInstance, C
                 instanceReport.details.add(new Detail(Severity.WARNING, "header", "no valid namespace set"));
             }
             // saving all profile ids to identify uniqueness
-            while((matcher = profileIdPattern.matcher(facetValuesMap.get("curation_schemaLocation").getFirst().getValue())).find()){
+            matcher = profileIdPattern.matcher(facetValuesMap.get("curation_schemaLocation").getFirst().getValue());
+            while(matcher.find()){
 
                 foundProfileIds.add(matcher.group());
             }
