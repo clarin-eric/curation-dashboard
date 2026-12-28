@@ -6,6 +6,7 @@ package eu.clarin.cmdi.curation.api;
 
 import eu.clarin.cmdi.curation.api.conf.ApiConfig;
 import eu.clarin.cmdi.curation.api.report.instance.CMDInstanceReport;
+import eu.clarin.cmdi.curation.api.report.instance.sec.InstanceHeaderReport;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -118,19 +119,19 @@ public class InstanceTest extends BaseTest {
 
         try {
 
-            assertEquals(5, referenceReport.instanceHeaderReport.score);
+            assertEquals(InstanceHeaderReport.maxScore, referenceReport.instanceHeaderReport.score);
 
             CMDInstanceReport report = curation.processCMDInstance(getTmpFile("clarin.eu:cr1:p_1380106710826", "clarin.eu:cr1:p1380106710826", false));
             assertFalse(report.isProcessable);
 
             report = curation.processCMDInstance(getTmpFile("<cmd:MdProfile>clarin.eu:cr1:p_1380106710826</cmd:MdProfile>", "<cmd:MdProfile>eu:cr1:p_1380106710826</cmd:MdProfile>", false));
-            assertEquals(4.0, report.instanceHeaderReport.score);
+            assertEquals(InstanceHeaderReport.maxScore -1, report.instanceHeaderReport.score);
 
             report = curation.processCMDInstance(getTmpFile("<cmd:MdCollectionDisplayName>WorldViews</cmd:MdCollectionDisplayName>", "", false));
-            assertEquals(4.0, report.instanceHeaderReport.score);
+            assertEquals(InstanceHeaderReport.maxScore -1, report.instanceHeaderReport.score);
 
             report = curation.processCMDInstance(getTmpFile("<cmd:MdSelfLink>http://worldviews.gei.de/rest/content/cmdi/DE_2009_BergerEtAl_PolitikEntdecken_31/eng/</cmd:MdSelfLink>", "", false));
-            assertEquals(4.0, report.instanceHeaderReport.score);
+            assertEquals(InstanceHeaderReport.maxScore -1, report.instanceHeaderReport.score);
 
         }
         catch (IOException e) {
