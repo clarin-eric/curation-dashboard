@@ -242,17 +242,17 @@ public class CurationApp {
                     });
                 }
 
-                Path imgDirectory = conf.getDirectory().getOut().resolve("img").resolve("linkchecker");
+                Path imgDirectoryLinkchecker = conf.getDirectory().getOut().resolve("img").resolve("linkchecker");
 
-                if(Files.notExists(imgDirectory)) {
+                if(Files.notExists(imgDirectoryLinkchecker)) {
 
-                    Files.createDirectories(imgDirectory);
+                    Files.createDirectories(imgDirectoryLinkchecker);
                 }
 
                 areaCharts.forEach((collectionName, chart) -> {
                     try {
 
-                        chart.save(imgDirectory, collectionName);
+                        chart.save(imgDirectoryLinkchecker, collectionName);
                     }
                     catch (IOException e) {
 
@@ -332,17 +332,17 @@ public class CurationApp {
                     });
                 }
 
-                Path imgDirectory2 = conf.getDirectory().getOut().resolve("img").resolve("scores");
+                Path imgDirectoryScores = conf.getDirectory().getOut().resolve("img").resolve("scores");
 
-                if(Files.notExists(imgDirectory2)) {
+                if(Files.notExists(imgDirectoryScores)) {
 
-                    Files.createDirectories(imgDirectory);
+                    Files.createDirectories(imgDirectoryLinkchecker);
                 }
 
                 lineCharts.forEach((collectionName, chart) -> {
                     try {
 
-                        chart.save(imgDirectory2, collectionName);
+                        chart.save(imgDirectoryScores, collectionName);
                     }
                     catch (IOException e) {
 
