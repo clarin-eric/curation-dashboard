@@ -128,15 +128,31 @@ curation:
    # vlo_config_location:""
    vlo_config_location: ${VLO_CONFIG_LOCATION:}
    chart:
-      #title: "Link checking results"
-      xAxisLabel: "date"
-      yAxisLabel: "number of links"
-      width: 1200
-      height: 300
-      colors:
-         Ok: "#44AA99"
-         Undetermined: "#DDCC77"
-         Restricted_Access: "#88CCEE"
-         Blocked_By_Robots_txt: "#332288"
-         Broken: "#AA4499"
-         Invalid_URL: "#882255"
+      linkchecker:
+         #title: "Link checking results"
+         xAxisLabel: "date"
+         yAxisLabel: "number of links"
+         width: 1200
+         height: 300
+         colors:
+            Ok: "#44AA99"
+            Undetermined: "#DDCC77"
+            Restricted_Access: "#88CCEE"
+            Blocked_By_Robots_txt: "#332288"
+            Broken: "#AA4499"
+            Invalid_URL: "#882255"
+      scores:
+         title: "Section scores"
+         xAxisLabel: "date"
+         yAxisLabel: "score percentage"
+         width: 1200
+         height: 300
+         colors:
+           fileReport: "#000000"
+           profileReport: "#E69F00"
+           headerReport: "#56B4E9"
+           resProxyReport: "#009E73"
+           xmlPopulationReport: "#F0E442"
+           xmlValidityReport: "#0072B2"
+           linkcheckerReport: "#D55E00"
+           facetReport: "#CC79A7"

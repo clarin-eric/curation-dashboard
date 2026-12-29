@@ -10,5 +10,7 @@ public interface SimpleChartFactory {
      *
      * @return an instance of StackedAreaChart
      */
-    public StackedAreaChart createStackedAreaChart();
+    public StackedAreaChart createStackedAreaChart(String chartName);
+
+    public LineChart createLineChart(String chartName);
 }

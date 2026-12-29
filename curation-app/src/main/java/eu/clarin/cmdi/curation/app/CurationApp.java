@@ -10,6 +10,7 @@ import eu.clarin.cmdi.curation.api.report.profile.AllProfileReport;
 import eu.clarin.cmdi.curation.api.report.profile.CMDProfileReport;
 import eu.clarin.cmdi.curation.api.utils.FileStorage;
 import eu.clarin.cmdi.curation.app.conf.AppConfig;
+import eu.clarin.cmdi.curation.chart.LineChart;
 import eu.clarin.cmdi.curation.chart.SimpleChartFactory;
 import eu.clarin.cmdi.curation.chart.StackedAreaChart;
 import eu.clarin.cmdi.curation.chart.conf.ChartConfig;
@@ -157,11 +158,11 @@ public class CurationApp {
                 storage.saveReport(allLinkcheckerReport, CurationEntityType.LINKCHECKER, true);
                 storage.saveReport(collectionHistoryReport, CurationEntityType.COLLECTION, false);
 
-                // create charts
+                // create linkchecker charts
                 log.info("start generating linkchecker charts at time: {}", LocalDateTime.now());
                 final SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
                 final SAXParserFactory saxParserFactory = SAXParserFactory.newInstance();
-                final Map<String, StackedAreaChart> charts = new HashMap<>();
+                final Map<String, StackedAreaChart> areaCharts = new HashMap<>();
 
 
                 // we walk through the AllLinkcheckerReport files that have a timestamp and sort them, oldest first
@@ -194,14 +195,14 @@ public class CurationApp {
                                             this.collectionName = "Overall";
 
                                             this.values = new LinkedHashMap<>();
-                                            chartConf.getColors().forEach((k, v) -> this.values.put(k, 0.0));
+                                            chartConf.getCharts().get("linkchecker").getColors().forEach((k, v) -> this.values.put(k, 0.0));
 
                                             break;
                                         case "collection":
                                             this.collectionName = attributes.getValue("name");
 
                                             this.values = new LinkedHashMap<>();
-                                            chartConf.getColors().forEach((k, v) -> this.values.put(k, 0.0));
+                                            chartConf.getCharts().get("linkchecker").getColors().forEach((k, v) -> this.values.put(k, 0.0));
 
                                             break;
                                         case "statistics":
@@ -216,9 +217,9 @@ public class CurationApp {
                                     switch (qName) {
                                         case "overall":
                                         case "collection":
-                                            charts.computeIfAbsent(
+                                            areaCharts.computeIfAbsent(
                                                     this.collectionName,
-                                                    k -> chartFactory.createStackedAreaChart()
+                                                    k -> chartFactory.createStackedAreaChart("linkchecker")
                                             ).addValues(creationDate, values);
 
                                     }
@@ -248,7 +249,7 @@ public class CurationApp {
                     Files.createDirectories(imgDirectory);
                 }
 
-                charts.forEach((collectionName, chart) -> {
+                areaCharts.forEach((collectionName, chart) -> {
                     try {
 
                         chart.save(imgDirectory, collectionName);
@@ -260,7 +261,99 @@ public class CurationApp {
                 });
 
                 log.info("finished generating linkchecker charts at time: {}", LocalDateTime.now());
+
+                // create score charts
+                log.info("start generating score charts at time: {}", LocalDateTime.now());
+
+                final Map<String, LineChart> lineCharts = new HashMap<>();
+
+                Pattern pattern = Pattern.compile("(.*)_\\d{4}-\\d{2}-\\d{2}.xml");
+
+                // we walk through the collection report files that have a timestamp and sort them, oldest first
+                try(Stream<Path> paths = Files.walk(conf.getDirectory().getOut().resolve("xml").resolve("collection"))
+                        .filter(filePath -> !filePath.startsWith("AllCollectionReport"))
+                        .sorted(Comparator.naturalOrder())) {
+                    paths.forEach(filePath -> {
+                        Matcher matcher = pattern.matcher(filePath.getFileName().toString());
+
+                        if(matcher.matches()) {
+                            // each file is parsed for the creationDate, the collection-name and the category/number information
+                            try {
+                                SAXParser parser = saxParserFactory.newSAXParser();
+
+                                parser.parse(Files.newInputStream(filePath), new DefaultHandler() {
+
+                                    private Date creationDate;
+                                    private String collectionName;
+                                    private Map<String, Double> values;
+
+                                    @Override
+                                    public void startElement(String uri, String localName, String qName, Attributes attributes) {
+                                        switch (qName) {
+                                            case "collectionReport":
+                                                try {
+                                                    this.creationDate = dateFormat.parse(attributes.getValue("creationTime"));
+                                                }
+                                                catch (ParseException e) {
+                                                    throw new RuntimeException(e);
+                                                }
+                                                break;
+                                            case "fileReport":
+                                            case "profileReport":
+                                            case "headerReport":
+                                            case "resProxyReport":
+                                            case "xmlPopulationReport":
+                                            case "xmlValidityReport":
+                                            case "linkcheckerReport":
+                                            case "facetReport":
+                                                lineCharts
+                                                    .computeIfAbsent(matcher.group(1), k -> chartFactory.createLineChart("scores"))
+                                                    .addValue(qName, creationDate, Double.valueOf(attributes.getValue("scorePercentage")));
+                                                break;
+                                            default:
+                                        }
+                                    }
+                                });
+                            }
+                            catch (ParserConfigurationException e) {
+
+                                log.error("can't create SAX parser", e);
+                                throw new RuntimeException(e);
+                            }
+                            catch (SAXException e) {
+
+                                log.error("can't parse file '{}'", filePath);
+                            }
+                            catch (IOException e) {
+
+                                log.error("can't read file '{}'", filePath);
+                            }
+                        }
+                    });
+                }
+
+                Path imgDirectory2 = conf.getDirectory().getOut().resolve("img").resolve("scores");
+
+                if(Files.notExists(imgDirectory2)) {
+
+                    Files.createDirectories(imgDirectory);
+                }
+
+                lineCharts.forEach((collectionName, chart) -> {
+                    try {
+
+                        chart.save(imgDirectory2, collectionName);
+                    }
+                    catch (IOException e) {
+
+                        log.error("can't save chart of collection '{}'", collectionName);
+                    }
+                });
+
+                log.info("finished generating scores charts at time: {}", LocalDateTime.now());
+
             }
+
             // it's important to process profiles after collections, to fill the collection usage section of the profiles
             // before they're printed out
             if ("all".equalsIgnoreCase(conf.getMode()) || "profile".equalsIgnoreCase(conf.getMode())) {

@@ -147,6 +147,13 @@
         <br/>
         <b>All "per metadata record" averages are based on the number of processable metadata records (except in the Metadata Records section) </b>
         <br/>
+            <img class="w-100" alt="timeline of link checking results">
+                <xsl:attribute name="src">
+                    <xsl:text>/img/scores/</xsl:text>
+                    <xsl:value-of select="//fileReport/provider" />
+                    <xsl:text>.png</xsl:text>
+                </xsl:attribute>
+            </img>
         <br/>
         <section class="shadow p-3 mb-5 bg-body-tertiary rounded border border-2">
         <xsl:apply-templates select="fileReport"/>

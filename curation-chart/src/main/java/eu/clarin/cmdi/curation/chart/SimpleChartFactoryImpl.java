@@ -28,8 +28,14 @@ public class SimpleChartFactoryImpl implements SimpleChartFactory {
      * @return a object representation of a pre-configured stacked area chart
      */
     @Override
-    public StackedAreaChart createStackedAreaChart() {
+    public StackedAreaChart createStackedAreaChart(String chartName) {
 
-        return new StackedAreaChart(conf);
+        return new StackedAreaChart(conf.getCharts().get(chartName));
+    }
+
+    @Override
+    public LineChart createLineChart(String chartName) {
+
+        return new LineChart(conf.getCharts().get(chartName));
     }
 }

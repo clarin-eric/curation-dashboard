@@ -24,7 +24,7 @@ import java.util.stream.IntStream;
 @Slf4j
 public class StackedAreaChart {
 
-    private final ChartConfig conf;
+    private final ChartConfig.SingleChartConfig conf;
 
     private final Map<String, Color> colors;
 
@@ -35,7 +35,7 @@ public class StackedAreaChart {
      *
      * @param conf the conf
      */
-    public StackedAreaChart(ChartConfig conf) {
+    public StackedAreaChart(ChartConfig.SingleChartConfig conf) {
 
         this.conf = conf;
 
