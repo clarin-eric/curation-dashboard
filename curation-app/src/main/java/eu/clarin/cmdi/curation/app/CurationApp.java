@@ -195,14 +195,14 @@ public class CurationApp {
                                             this.collectionName = "Overall";
 
                                             this.values = new LinkedHashMap<>();
-                                            chartConf.getCharts().get("linkchecker").getColors().forEach((k, v) -> this.values.put(k, 0.0));
+                                            chartConf.getConfigs().get("linkchecker").getColors().forEach((k, v) -> this.values.put(k, 0.0));
 
                                             break;
                                         case "collection":
                                             this.collectionName = attributes.getValue("name");
 
                                             this.values = new LinkedHashMap<>();
-                                            chartConf.getCharts().get("linkchecker").getColors().forEach((k, v) -> this.values.put(k, 0.0));
+                                            chartConf.getConfigs().get("linkchecker").getColors().forEach((k, v) -> this.values.put(k, 0.0));
 
                                             break;
                                         case "statistics":
@@ -308,7 +308,7 @@ public class CurationApp {
                                             case "facetReport":
                                                 lineCharts
                                                     .computeIfAbsent(matcher.group(1), k -> chartFactory.createLineChart("scores"))
-                                                    .addValue(qName, creationDate, Double.valueOf(attributes.getValue("scorePercentage")));
+                                                    .addValue(qName, creationDate, Double.valueOf(attributes.getValue("scorePercentage"))*100);
                                                 break;
                                             default:
                                         }
@@ -336,7 +336,7 @@ public class CurationApp {
 
                 if(Files.notExists(imgDirectoryScores)) {
 
-                    Files.createDirectories(imgDirectoryLinkchecker);
+                    Files.createDirectories(imgDirectoryScores);
                 }
 
                 lineCharts.forEach((collectionName, chart) -> {

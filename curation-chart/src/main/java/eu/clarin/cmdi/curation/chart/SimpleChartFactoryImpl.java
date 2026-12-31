@@ -30,12 +30,12 @@ public class SimpleChartFactoryImpl implements SimpleChartFactory {
     @Override
     public StackedAreaChart createStackedAreaChart(String chartName) {
 
-        return new StackedAreaChart(conf.getCharts().get(chartName));
+        return new StackedAreaChart(conf.getConfigs().get(chartName));
     }
 
     @Override
     public LineChart createLineChart(String chartName) {
 
-        return new LineChart(conf.getCharts().get(chartName));
+        return new LineChart(conf.getConfigs().get(chartName));
     }
 }

@@ -1,30 +1,31 @@
 curation:
   chart:
-    linkchecker:
-      title: "Link checking results"
-      xAxisLabel: "date"
-      yAxisLabel: "number of links"
-      width: 800
-      height: 200
-      colors:
-        Ok: "#5ba300"
-        Undetermined: "#8babf1"
-        Restricted_Access: "#0073e6"
-        Blocked_By_Robots_txt: "#054fb9"
-        Broken: "#f57600"
-        Invalid_URL: "#c44601"
-    scores:
-      title: "Section scores"
-      xAxisLabel: "date"
-      yAxisLabel: "score percentage"
-      width: 800
-      height: 200
-      colors:
-        fileReport: "#000000"
-        profileReport: "#E69F00"
-        headerReport: "#56B4E9"
-        resProxyReport: "#009E73"
-        xmlPopulationReport: "#F0E442"
-        xmlValidityReport: "#0072B2"
-        linkcheckerReport: "#D55E00"
-        facetReport: "#CC79A7"
+    configs:
+      linkchecker:
+        title: "Link checking results"
+        xAxisLabel: "date"
+        yAxisLabel: "number of links"
+        width: 800
+        height: 200
+        colors:
+          Ok: "#5ba300"
+          Undetermined: "#8babf1"
+          Restricted_Access: "#0073e6"
+          Blocked_By_Robots_txt: "#054fb9"
+          Broken: "#f57600"
+          Invalid_URL: "#c44601"
+      scores:
+        title: "Section scores"
+        xAxisLabel: "date"
+        yAxisLabel: "score percentage"
+        width: 800
+        height: 200
+        colors:
+          fileReport: "#000000"
+          profileReport: "#E69F00"
+          headerReport: "#56B4E9"
+          resProxyReport: "#009E73"
+          xmlPopulationReport: "#F0E442"
+          xmlValidityReport: "#0072B2"
+          linkcheckerReport: "#D55E00"
+          facetReport: "#CC79A7"

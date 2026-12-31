@@ -15,7 +15,7 @@ import java.util.Map;
 @Data
 public class ChartConfig {
 
-    private Map<String, SingleChartConfig> charts = new LinkedHashMap<>();
+    private Map<String, SingleChartConfig> configs = new LinkedHashMap<>();
 
     @Data
     public static class SingleChartConfig {
